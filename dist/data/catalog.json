@@ -1,0 +1,35 @@
+{
+  "source": "USGS ComCat",
+  "range": [
+    1976,
+    2025
+  ],
+  "minMagnitude": 5.5,
+  "asOf": "2026-12-11",
+  "schema": [
+    "epochMs",
+    "longitude",
+    "latitude",
+    "depthKm",
+    "mag",
+    "id",
+    "place"
+  ],
+  "eventCount": 23562,
+  "shards": [
+    "events-01.json",
+    "events-02.json",
+    "events-03.json",
+    "events-04.json",
+    "events-05.json",
+    "events-06.json",
+    "events-07.json",
+    "events-08.json",
+    "events-09.json",
+    "events-10.json",
+    "events-11.json",
+    "events-12.json",
+    "events-13.json",
+    "events-14.json"
+  ]
+}
