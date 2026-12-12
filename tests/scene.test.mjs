@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-const released=new URL('../dist/js/scene.js',import.meta.url);
+const released=new URL('../dist/archive/js/scene.js',import.meta.url);
 const {projection,sectionLayout,corridor,createScene}=await import(existsSync(released)?released:new URL('../js/scene.js',import.meta.url));
 
 const cut={label:'Tonga',a:[-171.2,-20.8],b:[177.8,-19],widthKm:400};

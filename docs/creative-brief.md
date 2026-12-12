@@ -1,24 +1,15 @@
-# Faultlight / The Fold
+# Faultlight / Turn the Pacific sideways
 
-This is the Astra 6.3 brief used by the independent build workstreams. It is a creative and technical specification, not a description of the earlier atlas.
+Build Faultlight as a scientific exhibit you can hold in one hand. The first frame must be beautiful enough to print. The first gesture must reveal something the still image couldn't possibly show.
 
-## The idea
+**Opening frame.** Picture an oversized sphere of polished lapis lazuli, photographed in raking light on warm, uncoated paper. Pacific relief catches the light like the relief on an engraved coin. Ivory coastlines are hairline-fine. Thousands of actual earthquakes look like flecks of light trapped in the mineral. Let the planet break the edge of the phone screen. Set “Faultlight” in confident, tightly spaced serif type. One vermilion thread crosses Tonga and ends in a small tactile tab marked **Pull to see beneath**. No introductory screen. No boxed chart. No toolbar competing with the Earth.
 
-Rebuild from a blank page around one startling observation: **Half the deep quakes. One window.** In the 1976–2025 USGS catalog extract of M≥5.5 earthquakes, 759 of the 1,425 events at least 300 km deep lie in a rectangle bounded by 27°S–12°S and 174°E–170°W. Show the precise number and the date-line-crossing window. It is not a claim about all earthquakes.
+**The gesture is the invention.** Pull that thread. A curved, 400-km-wide sliver of the Pacific lifts cleanly out of the sphere, leaving a matching opening and casting a moving shadow. Halfway through, the globe and its suspended slice should look like an impossible museum photograph. Keep pulling: the slice turns edge-on, fills the screen, and becomes transparent. Its bright surface marks separate into individual earthquake origins at their recorded depths. The sloping pattern appears because of the data. Never draw a slab to make it look convincing.
 
-Open on a wide Pacific-centered, date-line-continuous map with Japan, the Americas and actual epicenters. Distinguish the statistical rectangle from the separately outlined 400 km-wide Tonga transect. The signature action, **Fold into depth**, moves the same earthquakes from their epicenters to distance and depth coordinates, revealing an inclined band. Keep a map locator, selection trace and source-event identity through the fold. Offer Japan and Andes as comparisons. A selected event outside a cut does not get an invented section position.
+**Make one dot unforgettable.** Keep one event picked out with a fine gold thread from its surface location to its origin. Let the visitor scrub the movement in either direction, pause anywhere, tap another earthquake, read its depth, date and magnitude, and open its USGS record. Bring Japan or the Andes into the same instrument with a single tap. Keep the depth scale fixed for comparison. Offer the whole-world view, filters and methods quietly at the edge.
 
-## Art direction
+**Build the illusion honestly.** Use real geometry, occlusion, moving light and finely textured materials. Never swap the globe for a separate chart behind a fade. Keep stable event identities throughout. Clearly distinguish the illustrative material from the measured points and label the projection and any magnification. Use the existing 23,562-event USGS catalog, 1976–2025, M5.5+. Keep the Fiji–Tonga statistical window separate from the three transects. No invented events, decorative particles, fake live pulses or generic green dashboard styling.
 
-One continuous night chart: midnight ink `#0B0C16`, basalt `#21243A` land, engraved coastlines, frost type and a quiet 15° coordinate grid. Data inks: icy blue `#81AFFE` for shallow, violet `#B592FF` for intermediate, apricot `#FF9157` for deep. Pale lemon `#FFE69B` is reserved for active selection. A tight editorial serif headline, precise mono measurements, flat ruled instrument controls and a distinctive cut-through seam mark. No panels masquerading as decoration, no glowing fog, no fake seismograms, no default green, no globe or welcome overlay.
+**Art-direct before you ship.** Compare distinct opening compositions on a phone before choosing one. Then inspect the actual running build at rest, halfway open and fully open on phone and desktop. Hide the copy: can you still tell what moved, where it came from and what was revealed? Compare those frames against both previous versions. If the halfway frame looks like a chart transition rather than a physical impossibility, redesign it. Capture one continuous gesture and real frames from the working result. No concept render may stand in for it.
 
-Keep the map visible at phone and desktop widths without asking the viewer to interact first. A fold should make the evidence easier to compare, not merely decorate the transition. A user who prefers reduced motion sees the final geometry immediately. Magnitude is encoded by area; where horizontal and vertical scales differ, say so. Keep signed reported depths in event details rather than implying the source is more precise than it is.
-
-## Workstream contract
-
-- **Data:** validate the retained local source, normalize events, compute the short-arc distance and the signed cross-track offset, assemble sections and aggregate the snapshot. Polygon and transect tests must cover the date line.
-- **Scene:** render the Pacific surface view, depth axes, selection and fold transform locally. Reuse event IDs and only plot events inside the corridor in the section.
-- **Editorial shell:** make the story and its controls accessible in one continuous composition. Implement Fold / Unfold, a scrubbable fold position, annual record filtering, comparative cuts, event details, and transparent sources.
-- **Integration:** keep state consistent across module boundaries, cache filter/section results separately from animation frames, verify whole workflows and handle empty or unavailable data.
-
-Ship only after desktop and phone-width tests, real-catalog checks, reduced-motion and keyboard checks, and review of the actual result. Keep the existing Site and repository URLs and access settings.
+Drafted by Astra 6.3. [Previous edition brief](creative-brief-v2.md).

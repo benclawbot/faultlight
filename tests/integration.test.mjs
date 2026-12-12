@@ -3,7 +3,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { loadData } from '../dist/js/data.js';
-import { initialView, nextView, startApp } from '../dist/js/main.js';
+import { initialView, nextView, startApp } from '../dist/archive/js/main.js';
 
 let data, atlas;
 const tohoku = 'official20110311054624120_30';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-const dist = pathToFileURL(process.cwd() + '/dist/');
+const dist = pathToFileURL(process.cwd() + '/dist/archive/');
 const { startApp } = await import(new URL('js/main.js', dist));
 const { projection } = await import(new URL('js/scene.js', dist));
 const markup = await readFile(new URL('index.html', dist), 'utf8');

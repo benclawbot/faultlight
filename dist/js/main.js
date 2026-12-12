@@ -1,143 +1,267 @@
-import { loadData, CUTS, section, filterEvents, summarize } from './data.js';
-import { createScene } from './scene.js';
-import { createControls } from './controls.js';
+// Faultlight. The instrument has a single moving part: the pull position.
+// Geometry and point identities survive the entire reversible movement.
+import { CUTS, loadData, section } from './data.js';
+import { createLapisScene } from './lapis-scene.js';
 
-const firstYear = 1976, lastYear = 2025;
-const depths = new Set(['all', 'shallow', 'intermediate', 'deep']);
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const count = new Intl.NumberFormat('en-US');
+const date = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+});
+const clock = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit', timeZone: 'UTC'
+});
+const angle = (v, pos, neg) => Math.abs(v).toFixed(2) + '°' + (v > 0 ? pos : v < 0 ? neg : '');
+const wrap = degrees => ((degrees + 180) % 360 + 360) % 360 - 180;
+const clamp = p => Math.max(0, Math.min(1, p));
+// Surface camera longitudes, as framed in lapis-scene.js.
+const meridian = {tonga: 170, japan: 129, andes: -90, world: 165};
 
-function yearRange(input, fallback) {
-  if (!Array.isArray(input) || input.length !== 2 ||
-      !Number.isInteger(input[0]) || !Number.isInteger(input[1])) return fallback;
-  const start = clamp(Math.min(...input), firstYear, lastYear);
-  const end = clamp(Math.max(...input), firstYear, lastYear);
-  return start === fallback[0] && end === fallback[1] ? fallback : [start, end];
-}
-
-// The headline describes the complete catalogue, not the active filter or the cut.
-export function initialView({ events, land }) {
-  const state = {
-    cutId: 'tonga', fold: 0, years: [firstYear, lastYear],
-    minMag: 5.5, depth: 'all', selectedId: null
-  };
-  const cut = CUTS[state.cutId];
-  const filtered = filterEvents(events, state);
-  const stats = summarize(events);
-  return {
-    events, land, filtered, cut, section: section(filtered, cut), stats, state,
-    timelineEvents: filtered, yearCounts: stats.yearCounts
-  };
-}
-
-// Both inputs publish partial changes. Never scan the catalogue during a fold.
-// Stable array/object identity also lets the renderer keep its projected geometry.
-export function nextView(vm, patch) {
-  if (!patch || typeof patch !== 'object') return vm;
-  const old = vm.state;
-  const cutId = typeof patch.cutId === 'string' && Object.hasOwn(CUTS, patch.cutId)
-    ? patch.cutId : old.cutId;
-  const fold = Number.isFinite(patch.fold) ? clamp(patch.fold, 0, 1) : old.fold;
-  const depth = depths.has(patch.depth) ? patch.depth : old.depth;
-  const years = yearRange(patch.years, old.years);
-  const minMag = Number.isFinite(patch.minMag) && patch.minMag >= 5.5 &&
-    patch.minMag <= 9 && Number.isInteger(patch.minMag * 2) ? patch.minMag : old.minMag;
-  // Keep the year histogram in context while a reader brushes its date range.
-  const rebin = depth !== old.depth || minMag !== old.minMag;
-  const refilter = rebin || years !== old.years;
-  const timelineEvents = rebin ? filterEvents(vm.events, { depth, minMag }) : vm.timelineEvents;
-  const yearCounts = !rebin ? vm.yearCounts : depth === 'all' && minMag === 5.5
-    ? vm.stats.yearCounts : summarize(timelineEvents).yearCounts;
-  const filtered = !refilter ? vm.filtered : years[0] === firstYear && years[1] === lastYear
-    ? timelineEvents : filterEvents(timelineEvents, { years });
-
-  // An earthquake outside the active corridor is still selectable on the map.
-  // Keep the exact provider ID, including underscores in historic event IDs.
-  let selectedId = old.selectedId;
-  if (patch.selectedId === null) selectedId = null;
-  else if (typeof patch.selectedId === 'string' && patch.selectedId !== selectedId &&
-           filtered.some(e => e.id === patch.selectedId)) selectedId = patch.selectedId;
-  if (refilter && selectedId !== null && !filtered.some(e => e.id === selectedId)) selectedId = null;
-
-  if (!refilter && old.cutId === cutId && old.fold === fold && old.selectedId === selectedId) return vm;
-  const cut = CUTS[cutId];
-  return {
-    ...vm, filtered, cut, timelineEvents, yearCounts,
-    section: refilter || cut !== vm.cut ? section(filtered, cut) : vm.section,
-    state: { cutId, fold, years, minMag, depth, selectedId }
-  };
-}
-
-function message(status, state, text) {
-  if (status.dataset.state === state && status.textContent === text) return;
-  status.dataset.state = state;
-  status.textContent = text;
-  status.hidden = state === 'ready';
-}
-
-function reportResults(status, vm) {
-  if (!vm.filtered.length) {
-    message(status, 'empty', 'No matching earthquakes. Widen the years or relax a filter.');
-  } else if (vm.state.fold === 1 && !vm.section.points.length) {
-    message(status, 'empty', 'No matches in this cut. Choose another cut or change the filters.');
-  } else {
-    message(status, 'ready', '');
+// Give the first few presses on “next” a point of view. Show the deepest,
+// largest, and largest shallow event, then walk along the line from A to B.
+// Every point remains reachable, and stepping backward is an exact inverse.
+function tour(points, startLargest) {
+  let deepest, largest, shallow;
+  for (const e of points) {
+    if (!deepest || e.depth > deepest.depth) deepest = e;
+    if (!largest || e.mag > largest.mag) largest = e;
+    if (e.depth < 70 && (!shallow || e.mag > shallow.mag)) shallow = e;
   }
+  const first = startLargest ? [largest, deepest, shallow] : [deepest, largest, shallow];
+  return [...new Set([...first.filter(Boolean), ...points])];
 }
 
-export async function startApp(root = document, read = loadData, draw = createScene, edit = createControls) {
-  const status = root.getElementById('status');
-  const sceneHost = root.getElementById('scene');
-  const controlsHost = root.getElementById('controls');
-  const readout = root.getElementById('readout');
-  function lockInputs(locked) {
-    controlsHost.inert = locked;
-    if (readout) readout.inert = locked;
-  }
-  status.setAttribute('role', 'status');
-  message(status, 'loading', 'Loading the earthquake catalogue…');
-  lockInputs(true);
-  let scene, controls, vm;
-  try {
-    function render() {
-      controls.update(vm);
-      scene.update(vm);
-      reportResults(status, vm);
-    }
-    function emit(patch) {
-      if (!vm) return;
-      const next = nextView(vm, patch);
-      if (next === vm) return;
-      vm = next;
-      if (scene && controls) render();
-    }
-
-    // The methodology and sources are readable even if the network is slow.
-    controls = edit(controlsHost, emit);
-    const data = await read((done, total) => {
-      if (status.dataset.state === 'loading') {
-        message(status, 'loading', 'Loading the earthquake catalogue… ' + done + ' / ' + total);
-      }
+export function createInstrument({ events, land }) {
+  if (!events?.length) throw new Error('No earthquake observations');
+  const index = new Map(events.map(e => [e.id, e]));
+  const profiles = new Map();
+  for (const [key, def] of Object.entries(CUTS)) {
+    const { points, lengthKm } = section(events, def);
+    const slice = points.map(({event, km, offsetKm}) => ({...event, alongKm: km, crossKm: offsetKm}));
+    profiles.set(key, {
+      cut: { ...def, lengthKm }, section: slice, order: tour(slice, key === 'japan'),
+      ids: new Set(slice.map(e => e.id))
     });
-    vm = initialView(data);
-    scene = draw(sceneHost, emit);
-    lockInputs(false);
-    render();
-    return () => {
-      controls.destroy?.();
-      scene.destroy?.();
-    };
-  } catch (error) {
-    if (vm) controls?.destroy?.();
+  }
+  // World has no transect. Pass a valid geometry for scene initialization,
+  // while the region flag and empty slice explicitly disable its extraction.
+  profiles.set('world', {cut: profiles.get('tonga').cut, section: [], order: events});
+  let model = {events, land, progress: 0, orbit: 0};
+  const set = patch => { model = { ...model, ...patch }; };
+  const remembered = new Map();
+  function choose(region) {
+    if (!profiles.has(region) || region === model.region) return;
+    const { order, cut, section, ids } = profiles.get(region);
+    const world = region === 'world';
+    const selectedId = world ? model.selectedId : ids.has(model.selectedId)
+      ? model.selectedId : remembered.get(region) ?? order[0]?.id ?? null;
+    const orbit = world && selectedId ? wrap(index.get(selectedId).lon - meridian.world) : 0;
+    if (!world && selectedId) remembered.set(region, selectedId);
+    set({region, cut, section, selectedId, orbit, progress: world ? 0 : model.progress});
+  }
+  function select(id) {
+    if (!index.has(id) || id === model.selectedId) return;
+    const { ids } = profiles.get(model.region);
+    if (ids?.has(id)) remembered.set(model.region, id);
+    else if (model.progress > 0) return; // No off-transect point belongs in an open slice.
+    set({selectedId: id});
+  }
+  function step(delta) {
+    const { order } = profiles.get(model.region);
+    if (!order.length) return;
+    const current = order.findIndex(e => e.id === model.selectedId);
+    const next = current === -1 ? (delta < 0 ? order.length - 1 : 0)
+      : (current + (delta < 0 ? -1 : 1) + order.length) % order.length;
+    select(order[next].id);
+    if (model.region === 'world') set({orbit: wrap(order[next].lon - meridian.world)});
+  }
+  function pull(p) {
+    if (model.region === 'world' || !Number.isFinite(p) || model.progress === clamp(p)) return;
+    const { ids, order } = profiles.get(model.region);
+    // A surface tap may inspect another part of the Earth. Opening a section
+    // always features a genuine point in the section, never a fabricated depth.
+    const selectedId = ids.has(model.selectedId) ? model.selectedId
+      : remembered.get(model.region) ?? order[0]?.id ?? null;
+    set({progress: clamp(p), selectedId});
+  }
+  function rotate(delta) {
+    if (model.progress !== 0 || !Number.isFinite(delta) || delta === 0) return;
+    const offset = meridian[model.region] - meridian.world + model.orbit;
+    if (model.region !== 'world') choose('world');
+    set({orbit: wrap(offset + delta)});
+  }
+  choose('tonga');
+  return {
+    choose, select, step, pull, rotate,
+    get model() { return model; },
+    get selected() { return index.get(model.selectedId); },
+    get outside() { return profiles.get(model.region).ids?.has(model.selectedId) === false; }
+  };
+}
+
+export async function startInstrument(root = document, read = loadData, draw = createLapisScene) {
+  const win = root.defaultView;
+  const get = id => root.getElementById(id);
+  const canvas = get('scene'), stage = get('stage'), status = get('scene-status');
+  const toggle = get('pull-toggle'), range = get('pull');
+  const regions = [...get('regions').querySelectorAll('button[data-region]')];
+  const buttons = [toggle, range, ...regions, get('deeper'), get('event-previous'),
+    get('rotate-left'), get('rotate-right')].filter(Boolean);
+  const media = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const listeners = [];
+  function on(el, type, fn) {
+    if (!el?.addEventListener) return;
+    el.addEventListener(type, fn);
+    listeners.push(() => el.removeEventListener(type, fn));
+  }
+  function put(id, text) {
+    const el = get(id);
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+  function pending(lock) {
+    for (const input of buttons) input.disabled = lock;
+    stage.setAttribute('aria-busy', String(lock));
+    status.hidden = !lock;
+  }
+  let instrument, scene, previous, frame = null, goal = null;
+  function stop() {
+    if (frame !== null) win.cancelAnimationFrame(frame);
+    frame = goal = null;
+  }
+  function destroy() {
+    stop();
+    for (const remove of listeners.splice(0)) remove();
     scene?.destroy?.();
-    lockInputs(true);
-    console.error('Faultlight:', error);
-    message(status, 'error', vm ? 'The map could not be drawn. ' : 'The complete catalogue could not load. ');
+  }
+  function describe() {
+    const e = instrument.selected;
+    const link = get('event-link');
+    link.hidden = !e;
+    if (!e) {
+      link.removeAttribute('href');
+      put('event-title', 'No earthquake in this section');
+      for (const id of ['event-meta', 'event-magnitude', 'event-depth']) put(id, '');
+      return;
+    }
+    put('event-title', e.place || 'Location not reported');
+    put('event-depth', e.depth + ' km');
+    put('event-magnitude', 'M' + (Number.isInteger(e.mag) ? e.mag.toFixed(1) : e.mag));
+    put('event-meta', date.format(e.ms) + ' · ' + clock.format(e.ms) + ' UTC · ' +
+      angle(e.lat, 'N', 'S') + ', ' + angle(e.lon, 'E', 'W') +
+      (e.depth < 0 ? ' · Plotted at surface' : '') + (instrument.outside ? ' · Outside section' : ''));
+    link.href = 'https://earthquake.usgs.gov/earthquakes/eventpage/' + encodeURIComponent(e.id) + '/overview';
+  }
+  function render() {
+    const m = instrument.model;
+    const world = m.region === 'world', pct = Math.round(m.progress * 100);
+    const mode = m.progress === 0 ? 'surface' : m.progress === 1 ? 'depth' : 'lifting';
+    for (const el of [root.body, stage]) {
+      if (el.dataset.mode !== mode || !el.dataset.progress) {
+        el.dataset.mode = mode;
+        el.dataset.progress = mode === 'lifting' ? 'mid' : mode;
+      }
+      if (el.dataset.region !== m.region) el.dataset.region = m.region;
+    }
+    if (m.region !== previous?.region) {
+      for (const button of regions) button.setAttribute('aria-pressed', String(button.dataset.region === m.region));
+      put('section-count', count.format(world ? m.events.length : m.section.length));
+      put('section-length', world ? '—' : count.format(Math.round(m.cut.lengthKm)) + ' km');
+      toggle.disabled = range.disabled = world || !m.section.length;
+      canvas.setAttribute('aria-label', world
+        ? 'Earthquake globe. Drag or press left and right to rotate. Up and down change earthquakes.'
+        : m.cut.label + ' earthquakes. Use left and right to inspect points. Press Enter to open or close the section.');
+    }
+    if (m.region !== previous?.region || previous?.selectedId !== m.selectedId) describe();
+    if (m.progress !== previous?.progress || m.region !== previous?.region) {
+      root.documentElement.style.setProperty('--pull', pct + '%');
+      if (range.value !== String(pct)) range.value = String(pct);
+      range.setAttribute('aria-valuetext', mode === 'surface' ? 'Surface' : mode === 'depth'
+        ? 'Depth section' : pct + '% open');
+    }
+    const open = goal === 1 || (goal === null && m.progress >= 0.5);
+    put(get('pull-toggle-label') ? 'pull-toggle-label' : 'pull-toggle', open ? 'Close section' : 'Open section');
+    if (previous !== m) scene.render(m);
+    previous = m;
+  }
+  const apply = (method, value) => { instrument[method](value); render(); };
+  function finish() {
+    if (goal === null) return;
+    const target = goal;
+    stop();
+    apply('pull', target);
+  }
+  function animate() {
+    const { region, progress } = instrument.model;
+    if (region === 'world') return;
+    const target = goal === null ? (progress >= 0.5 ? 0 : 1) : 1 - goal;
+    stop();
+    goal = target;
+    if (media.matches || target === progress) return finish();
+    const start = win.performance.now();
+    const duration = 1450 * Math.abs(target - progress);
+    function tick(now) {
+      const t = clamp((now - start) / duration);
+      if (t >= 1) return finish();
+      apply('pull', progress + (target - progress) * t * t * (3 - 2 * t));
+      frame = win.requestAnimationFrame(tick);
+    }
+    render();
+    frame = win.requestAnimationFrame(tick);
+  }
+  pending(true);
+  put('scene-status', 'Loading the earthquake catalogue…');
+  try {
+    instrument = createInstrument(await read());
+    scene = draw(canvas, {
+      onSelect: id => apply('select', id),
+      onRotate: delta => {
+        if (instrument.model.progress > 0 || !delta) return;
+        stop();
+        apply('rotate', delta);
+      },
+      onFold: animate,
+      onPull: p => { stop(); apply('pull', p); }
+    });
+    pending(false);
+    render();
+    for (const button of regions) on(button, 'click', () => {
+      if (button.dataset.region === instrument.model.region) return;
+      stop();
+      apply('choose', button.dataset.region);
+    });
+    on(range, 'pointerdown', () => { stop(); render(); });
+    on(range, 'input', () => { stop(); apply('pull', Number(range.value) / 100); });
+    on(toggle, 'click', animate);
+    on(get('deeper'), 'click', () => apply('step', 1));
+    on(get('event-previous'), 'click', () => apply('step', -1));
+    on(get('rotate-left'), 'click', () => apply('rotate', -18));
+    on(get('rotate-right'), 'click', () => apply('rotate', 18));
+    on(media, 'change', () => { if (media.matches) finish(); });
+    on(canvas, 'keydown', event => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+      const world = instrument.model.region === 'world';
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const sign = event.key === 'ArrowLeft' ? -1 : 1;
+        if (world) apply('rotate', sign * 12); else apply('step', sign);
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        apply('step', event.key === 'ArrowUp' ? -1 : 1);
+      } else if (!world && ['Enter', ' '].includes(event.key)) {
+        if (!event.repeat) animate();
+      } else return;
+      event.preventDefault();
+    });
+    return destroy;
+  } catch (error) {
+    destroy();
+    pending(true);
+    stage.setAttribute('aria-busy', 'false');
+    put('scene-status', instrument ? 'Could not draw the globe. ' : 'The complete catalogue could not load. ');
     const retry = root.createElement('button');
     retry.type = 'button';
     retry.textContent = 'Try again';
-    retry.addEventListener('click', () => root.defaultView.location.reload());
+    retry.addEventListener('click', () => win.location.reload());
     status.append(retry);
+    console.error('Faultlight:', error);
   }
 }
 
-if (typeof document !== 'undefined') void startApp();
+if (typeof document !== 'undefined') void startInstrument();
