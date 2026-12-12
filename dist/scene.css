@@ -1,0 +1,62 @@
+/* A single drawing surface; the controls and event record live in the page. */
+.fl-scene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b0c16;
+  color: #f1f0fa;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+.fl-scene > .fl-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fl-scene > .fl-plate:focus-visible { outline: 2px solid #f1f0fa; outline-offset: -3px; }
+.fl-scene > .fl-plate[data-point] { cursor: pointer; }
+.fl-scene > .fl-plate.is-entering { animation: fl-exposure 620ms ease-out both; }
+@keyframes fl-exposure { from { opacity: .22; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fl-scene > .fl-plate.is-entering { animation: none; }
+}
+.fl-scene > .fl-scope {
+  position: absolute;
+  bottom: 9px;
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  background: #0b0c16eb;
+  color: #e7e9fb;
+  border: 1px solid #61667e;
+  border-radius: 3px;
+  font: 500 14px/1 Arial, Helvetica, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fl-scene > .fl-scope[hidden] { display: none; }
+.fl-scene > .fl-scope:hover, .fl-scene > .fl-scope:focus-visible {
+  border-color: #f1f0fa;
+  color: #fff;
+}
+.fl-scene > .fl-scope::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background:
+    linear-gradient(transparent 45%,currentColor 46% 53%,transparent 54%),
+    radial-gradient(ellipse 30% 55% at center,transparent 68%,currentColor 72% 87%,transparent 93%);
+}
+@media (pointer: coarse) { .fl-scene > .fl-scope { min-height: 44px; } }

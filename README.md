@@ -1,43 +1,42 @@
-![Faultlight editorial cover: an imagined cross-section of a tectonic slab](docs/faultlight-banner.webp)
+![Faultlight The Fold opening vista: global earthquakes on the Pacific chart](docs/faultlight-banner.webp)
 
-# Faultlight
+# Faultlight / The Fold
 
-**An interactive atlas of the shapes earthquakes make.**
+**Half the deep quakes. One window.**
 
-Faultlight turns 23,562 USGS ComCat earthquake records into an interactive globe, annual timeline, and cross-sections of Japan, Tonga–Kermadec, and the Andes. Rotate the globe, filter by depth or magnitude, reveal the record year by year, and open any selected event in the original USGS catalog.
+Faultlight is an interactive map and depth section of 23,562 earthquakes cataloged by the USGS from 1976 through 2025 (M5.5+). The Pacific opens flat so you can see the pattern. **Fold into depth** to follow the same earthquakes from their epicenters down to their reported origins.
 
-## In the atlas
+- Start with Tonga. In this catalog, **759 of the 1,425** earthquakes at least 300 km deep occur within the Fiji–Tonga rectangle shown on the map. The cross-section uses a separate, 400 km-wide corridor.
+- Compare Tonga, Japan and the Andes. Scrub the fold or the year range. Filter by depth and magnitude, select a plotted event, and open its original USGS record.
+- All data and geography ship locally. There is no paid API, account requirement in the code, telemetry, or live warning feed.
 
-The controls are part of the figure: **Orbit** rotates the globe continuously, **Play** reveals the years, and the landmark timeline flies to an actual catalog event. Selecting a point in a plate section moves the globe to that quake. All play controls are opt-in; the app respects reduced motion settings.
+## The fold in action
 
-![The Pacific globe and annual timeline in the paper atlas](docs/globe.webp)
+![Desktop view: selected Fiji earthquake linked back to its map point from the 700 km ruler](docs/folded-section.webp)
 
-![Tonga depth section showing the descending band of earthquakes](docs/depth-section.webp)
+[Phone layout capture](docs/phone-section.webp)
 
-## Three things to look for
-
-- **Deep earthquakes are geographically concentrated.** In this sample, 759 of 1,425 origins at 300 km or deeper fall inside the Fiji–Tonga window bounded by 27°S–12°S and 174°E–170°W. The rectangle crosses the date line.
-- **A depth section explains the dots that a globe can’t.** In some subduction zones, event origins trace an inclined band of a descending slab. That is an observation of seismicity, not a directly imaged slab surface.
-- **Antarctica looks different.** Only two earthquake records in this M5.5+ extract fall south of 70°S. The catalog’s threshold, observation network, and time window all matter; that count is not proof of no Antarctic seismic activity.
+Switch between **Pacific** and **World** on the map. The choice is retained when you fold and unfold. The animation is optional and respects reduced-motion preferences; all filtering and event selection work through the keyboard.
 
 ## Run locally
 
-With Node 22+ for tests and Python 3 for serving:
+Use Node.js 22+ for tests and Python 3 for the static server:
 
 ```sh
 npm test
+npm run smoke
 npm start
 ```
 
-Then open `http://localhost:8080`. The site is dependency-free, static, and downloads its bundled dataset. It makes no live mapping or earthquake API calls and does not need a key. Official event links open on the USGS site.
+Open `http://localhost:8080`. Served modules require HTTP; opening the HTML from a file browser is not enough.
 
-## Sources and limits
+## Sources and reproduction
 
-- [USGS ComCat](https://earthquake.usgs.gov/data/comcat/) and its [FDSN Event Web Service](https://earthquake.usgs.gov/fdsnws/event/1/). A fixed extract of events classified as earthquakes, reported magnitude 5.5 or greater, from 1976-01-01 through 2025-12-31 (UTC). Magnitudes are the catalog’s preferred values and are not necessarily a single magnitude scale. Data may be revised after the snapshot date.
-- [USGS on earthquake depth and its significance](https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake), including inclined Wadati–Benioff zones. A reported depth can be uncertain or fixed during location estimation. Negative reported values may occur with the source's chosen vertical reference; the globe color still treats them as shallow.
-- [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public-domain map geometry.
-- Coverage changes over time, aftershocks are included, and the front of the globe hides the far side. A cross-section includes only the corridor and time/magnitude filters shown. Faultlight is not a warning service, forecast, or risk assessment.
+- [USGS Earthquake Catalog FDSN API](https://earthquake.usgs.gov/fdsnws/event/1/) and [USGS on determining earthquake depth](https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake).
+- [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public-domain land geometry.
+- [Catalog methods, source filtering, and local verification](docs/METHODOLOGY.md).
+- [Astra's design brief](docs/creative-brief.md), the specification for this clean rebuild.
 
-`dist/data/catalog.json` describes the included public snapshot. Each shard uses the same ordered columns as the manifest. Use the site's **Download the catalog extract** button to reconstruct one JSON file.
+An origin and its depth are estimates, not a direct picture of a tectonic plate. Some reported depths are fixed or poorly constrained. Catalog coverage changes; this is a historical extract, not a forecast or hazard assessment. Preset sections show only events within their indicated corridor and date/magnitude/depth filters.
 
-See [the reproducible methodology](docs/METHODOLOGY.md) for source counts, snapshot checks and map processing. The cover is an illustration, not a measured cross-section.
+The previous paper atlas remains available in [its original source snapshot](https://github.com/benclawbot/faultlight/tree/1b4e1f0ac900d33ccd72252abad1a13313a739cc).

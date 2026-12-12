@@ -4,7 +4,7 @@
 
 ## What each point represents
 
-Each point is one earthquake in the [ANSS Comprehensive Earthquake Catalog (ComCat)](https://earthquake.usgs.gov/data/comcat/), maintained by the U.S. Geological Survey with contributions from seismic networks worldwide. The globe plots epicentres. A depth section shows estimated earthquake origins projected into a corridor, not a directly measured outline of a tectonic plate. A large rupture is represented by its origin, not the entire area that slipped.
+Each point is one earthquake in the [ANSS Comprehensive Earthquake Catalog (ComCat)](https://earthquake.usgs.gov/data/comcat/), maintained by the U.S. Geological Survey with contributions from seismic networks worldwide. The map plots epicentres. A depth section shows estimated earthquake origins projected into a corridor, not a directly measured outline of a tectonic plate. A large rupture is represented by its origin, not the entire area that slipped.
 
 The [FDSN Event Web Service](https://earthquake.usgs.gov/fdsnws/event/1/) supplied the preferred event parameters, without a network or contributing-catalogue filter. We requested `eventtype=earthquake`, `minmagnitude=5.5`, `format=csv` and `orderby=time-asc`. Each [annual query](https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1976-01-01&endtime=1976-12-31T23%3A59%3A59.999&minmagnitude=5.5&eventtype=earthquake&orderby=time-asc) spans 1 January 00:00:00.000 through 31 December 23:59:59.999 UTC inclusive, below the service's 20,000-event limit. The extract includes 5,152 events at exactly M5.5. It does not remove aftershocks or pretend they are independent.
 
@@ -71,4 +71,4 @@ The results may differ because the catalogue is revised and the extraction date 
 
 **Earthquakes:** Credit: U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog and contributing seismic networks. [USGS credits and reuse](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) distinguish USGS-produced public-domain data in the U.S. from third-party materials. This independent visualization is not endorsed by USGS.
 
-**Land:** [Natural Earth, 1:50 million](https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_50m_land.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The build rounds coordinates, simplifies rings and omits very small polygons to keep the globe lightweight. Coastlines are for geographic context, not precise measurement.
+**Land:** [Natural Earth, 1:50 million](https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_50m_land.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The build rounds coordinates, simplifies rings and omits very small polygons to keep the map lightweight. Coastlines are for geographic context, not precise measurement.

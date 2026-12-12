@@ -1,59 +1,165 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#eee5d1"><meta name="description" content="Faultlight puts 50 years of USGS earthquakes on an interactive globe. Follow the Pacific Ring of Fire and cut through the crust to see where earthquakes go deep.">
-<title>Faultlight · The shapes earthquakes make</title><link rel="stylesheet" href="./style.css"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0C16">
+  <meta name="description" content="Fold 50 years of recorded earthquakes into depth. Explore Pacific cross-sections through Tonga, Japan and the Andes in Faultlight.">
+  <title>Faultlight · The Fold</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./scene.css">
+  <script type="module" src="./js/main.js"></script>
 </head>
 <body>
-<a class="skip" href="#observatory">Skip to the atlas</a>
-<header class="mast wrap"><a class="wordmark" href="#top" aria-label="Faultlight home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M5 18h7l3-7 4 10 2-3h6"/></svg>FAULTLIGHT</a><nav aria-label="Sections"><a href="#observatory">Globe</a><a href="#section">Below ground</a><a href="#method">Sources</a></nav><span class="edition">FIELD ATLAS <b>VOL. 01</b></span></header>
-<main id="top" class="wrap">
-<section class="intro" aria-labelledby="title"><div class="intro-copy"><div class="eyebrow"><i></i> A FIELD GUIDE TO DEEP EARTH <span> / </span> 1976–2025</div><h1 id="title">The shapes<br> <em>earthquakes make.</em></h1>
-<div class="intro-foot"><p>From orbit they trace the edges of tectonic plates. Turn them sideways and another picture appears: slabs of the Earth descending into the mantle.</p><a class="jump" href="#observatory">Enter the atlas <span aria-hidden="true">↓</span></a></div></div><figure class="atlas-plate"><img src="./cover.webp" alt=""><figcaption><span>PLATE I / THE DESCENT</span><small>ILLUSTRATION · NOT DATA</small></figcaption></figure></section>
-<section id="observatory" class="atlas" aria-labelledby="atlas-heading">
-<div class="atlas-head"><div><span class="eyebrow">01 / ORBITAL OBSERVATORY</span><h2 id="atlas-heading">A planet in motion</h2></div><div class="signal"><i></i><span id="dataset-status" role="status">Loading catalog…</span></div></div>
-<div class="instrument">
-<div class="canvas-shell">
-<div class="canvas-caption"><span>ORTHOGRAPHIC VIEW</span><span id="view-coord">14.0° N / 170.0° E</span></div>
-<canvas id="earth" aria-label="Interactive globe of USGS earthquake locations. Use the rotate and zoom controls or select a region below."></canvas>
-<div class="globe-tools" aria-label="Globe orientation">
-<button id="rotate-west" type="button" title="Rotate west" aria-label="Rotate west">←</button><button id="rotate-east" type="button" title="Rotate east" aria-label="Rotate east">→</button><button id="rotate-north" type="button" title="Rotate north" aria-label="Rotate north">↑</button><button id="rotate-south" type="button" title="Rotate south" aria-label="Rotate south">↓</button>
-<button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button><button id="reset-map" type="button" aria-label="Reset globe view" title="Reset globe view">⌂</button><button id="orbit" type="button" aria-pressed="false">Orbit</button>
-</div><span class="canvas-help">Drag to rotate · Tap a quake to inspect</span>
-</div>
-<aside class="panel" aria-label="Catalog controls">
-<div class="reading"><span class="eyebrow">CATALOG VIEW</span><strong id="event-count">—</strong><span id="window-range">1976–2025 · M5.5+</span></div>
-<div class="ctrl-group"><label for="mag">Minimum magnitude <output id="mag-read" for="mag">5.5</output></label><input type="range" id="mag" min="5.5" max="8.5" value="5.5" step=".1"><div class="range-marks"><span>5.5</span><span>8.5</span></div></div>
-<fieldset class="depth"><legend>Depth below surface</legend><div class="chips">
-<button data-depth="all" type="button" aria-pressed="true">All depths</button>
-<button data-depth="shallow" type="button" aria-pressed="false"><i class="amber"></i>Shallow · &lt;70 km</button>
-<button data-depth="middle" type="button" aria-pressed="false"><i class="salmon"></i>Intermediate · 70–&lt;300 km</button>
-<button data-depth="deep" type="button" aria-pressed="false"><i class="cyan"></i>Deep · ≥300 km</button>
-</div></fieldset>
-<div class="selection" id="selection" aria-live="polite"><span class="eyebrow">EVENT INSPECTOR</span><p>Tap an earthquake on the globe or in a cross-section to see the original catalog entry.</p></div>
-</aside>
-</div>
-<div class="timeline"><div class="time-head"><div><span class="eyebrow">FIFTY YEARS</span><h3>Read the record</h3></div><div class="time-actions"><button id="play" class="fill" type="button">▷ Play from start</button><button id="show-all" type="button">Full record</button></div></div>
-<div class="year-bars" id="year-bars" aria-label="Select an end year"></div>
-<div class="time-ends"><span>1976</span><span id="hist-caption">Annual counts · filters applied</span><span>2025</span></div>
-<div class="time-sliders"><label for="year-from">From <output id="from-read" for="year-from">1976</output><input id="year-from" type="range" min="1976" max="2025" value="1976" step="1"></label><label for="year-to">Through <output id="to-read" for="year-to">2025</output><input id="year-to" type="range" min="1976" max="2025" value="2025" step="1"></label></div>
-</div>
-<div class="landmarks" id="landmarks" aria-label="Selected landmark events"></div>
-</section>
-<section class="field" aria-labelledby="field-heading"><div class="section-hed"><div><span class="eyebrow">FIELD NOTES / FOUR VANTAGE POINTS</span><h2 id="field-heading">Follow the fault lines.</h2></div><p>Jump to a region. The globe keeps your date and magnitude filters unless you choose a specific event.</p></div>
-<div class="field-grid">
-<button type="button" data-lens="tonga"><small>01 / SOUTH PACIFIC</small><strong>Tonga & Kermadec</strong><span>Look for the cyan band west of the trench.</span><b aria-hidden="true"></b></button>
-<button type="button" data-lens="japan"><small>02 / NORTHWEST PACIFIC</small><strong>Japan</strong><span>See how the offshore quakes change depth toward Asia.</span><b aria-hidden="true"></b></button>
-<button type="button" data-lens="andes"><small>03 / SOUTH AMERICA</small><strong>The Andes</strong><span>Follow the Nazca Plate under the continent.</span><b aria-hidden="true"></b></button>
-<button type="button" data-lens="antarctica"><small>04 / SOUTHERN OCEAN</small><strong>Antarctica</strong><span>Compare the quieter interior with the ridges offshore.</span><b aria-hidden="true"></b></button>
-</div></section>
-<section id="section" class="depth-section" aria-labelledby="section-heading"><div class="section-hed"><div><span class="eyebrow">02 / CUT THROUGH THE CRUST</span><h2 id="section-heading">The view from the side.</h2></div><p>A slice through a plate boundary shows something the globe can’t: a surface-to-mantle band of earthquake starts. The cross-section uses the same filters as the globe.</p></div><div id="section-chart" class="section-chart" aria-label="Earthquake depth cross-section"></div></section>
-<section id="method" class="method" aria-labelledby="method-heading"><div class="section-hed"><div><span class="eyebrow">03 / HOW TO READ IT</span><h2 id="method-heading">A record, not a prediction.</h2></div><p>The points show estimated earthquake origins. Where they’re missing, it doesn’t necessarily mean the ground is quiet.</p></div><div class="method-grid">
-<article><h3>What’s included</h3><p>USGS ComCat events classified as earthquakes, of reported magnitude 5.5 or above, from 1976 through 2025 (UTC). The magnitude is the catalog’s preferred value, not one uniform magnitude scale.</p></article>
-<article><h3>What the marks mean</h3><p>Larger marks correspond to higher reported magnitude. Amber, orange and cyan distinguish shallow, intermediate and deep events. Each globe point is mapped to its epicenter; the depth chart plots the reported origin below the surface.</p></article>
-<article><h3>What’s missing</h3><p>Location, depth and catalog coverage are imperfect and have changed over time. A heavily monitored region may look more active. Mainshocks and aftershocks are not separated. Annual counts are not a measure of future hazard.</p></article>
-</div><div class="sources"><a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS catalog API</a><a href="https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake" target="_blank" rel="noopener">How depth is estimated</a><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth map data</a><button id="download-catalog" type="button" disabled>Download the catalog extract ↓</button></div></section>
-</main>
-<footer class="wrap footer"><a class="wordmark" href="#top">FAULTLIGHT</a><span>USGS COMCAT · NATURAL EARTH</span><span>BUILT TO EXPLORE, NOT TO WARN.</span></footer>
-<script type="module" src="./app.js"></script></body></html>
+  <header class="mast shell-pad">
+    <div class="signature">
+      <img alt="" src="./icon.svg" width="38" height="38">
+      <span>Faultlight</span>
+    </div>
+    <span class="edition">The Fold</span>
+    <button type="button" class="text-button methods-opener" aria-haspopup="dialog" aria-controls="method" commandfor="method" command="show-modal">
+      <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4">
+        <circle cx="10" cy="10" r="8"/><path d="M10 9V14M10 5.5V7.2"/>
+      </svg>
+      Method <span>&amp; sources</span>
+    </button>
+  </header>
+  <main>
+    <section class="opening shell-pad" aria-labelledby="headline">
+      <h1 id="headline">Half the deep quakes.<br><em>One window.</em></h1>
+      <div class="finding">
+        <p><strong>759 of 1,425</strong> earthquakes at least 300 km deep in the full catalogue fall inside one window around Fiji and Tonga.</p>
+        <div class="bounds">
+          <span class="window-mark" aria-hidden="true"></span>
+          <span>27°S–12°S &nbsp; 174°E–170°W</span>
+          <span class="period">1976–2025 &nbsp; M ≥ 5.5</span>
+        </div>
+      </div>
+    </section>
+    <section id="atlas" aria-label="Earthquake explorer">
+      <div id="controls" class="shell-pad">
+        <div class="cuts" role="group" aria-label="Cross-section location">
+          <span class="cut-prompt">Cut</span>
+          <button type="button" data-cut="tonga" aria-pressed="true">Tonga</button>
+          <button type="button" data-cut="japan" aria-pressed="false">Japan</button>
+          <button type="button" data-cut="andes" aria-pressed="false">Andes</button>
+        </div>
+        <div class="fold-tools">
+          <div class="scrubber">
+            <span aria-hidden="true">Map</span>
+            <input id="fold-range" type="range" min="0" max="1" step="0.01" value="0" aria-label="Fold from map to depth" aria-valuetext="Map">
+            <span aria-hidden="true">Depth</span>
+          </div>
+          <button type="button" id="fold-toggle" aria-controls="scene">
+            <svg viewBox="0 0 25 22" width="24" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+              <path d="m2 6 8-3 12 4-8 3zM2 6v9l12 4 8-3V7M14 10v9"/>
+              <path d="m10 3 0 9 12 4" stroke-dasharray="2 2"/>
+            </svg>
+            <span>Fold into depth</span>
+          </button>
+        </div>
+      </div>
+      <div class="stage">
+        <div id="scene"></div>
+        <div id="status" role="status" aria-live="polite" data-state="loading"></div>
+        <noscript>Enable JavaScript to explore the earthquake catalogue.</noscript>
+      </div>
+      <div id="readout" class="shell-pad">
+        <div id="selection" hidden>
+          <div class="event-data">
+            <div class="event-main">
+              <strong id="event-mag"></strong>
+              <span id="event-place"></span>
+            </div>
+            <div class="event-extras">
+              <time id="event-date"></time>
+              <span id="event-coords"></span>
+              <span id="event-cut"></span>
+            </div>
+          </div>
+          <a id="event-source" target="_blank" rel="noopener noreferrer">USGS record</a>
+          <button class="square-button" id="close-event" type="button" aria-label="Clear selected earthquake">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" stroke-width="1.5"><path d="m4 4 12 12m0-12L4 16"/></svg>
+          </button>
+        </div>
+        <div class="under-map">
+          <p id="counts"><strong id="number-world">–</strong> worldwide <span class="muted-divider">/</span> <strong id="number-cut">–</strong> in the <span id="cut-width">400</span> km cut</p>
+          <div class="depths" role="group" aria-label="Filter by earthquake depth">
+            <button type="button" data-depth="all" aria-pressed="true">All depths</button>
+            <button type="button" data-depth="shallow" aria-pressed="false"><i aria-hidden="true"></i><span>Shallow <small>&lt;70 km</small></span></button>
+            <button type="button" data-depth="intermediate" aria-pressed="false"><i aria-hidden="true"></i><span>Intermediate <small>70–&lt;300 km</small></span></button>
+            <button type="button" data-depth="deep" aria-pressed="false"><i aria-hidden="true"></i><span>Deep <small>≥300 km</small></span></button>
+          </div>
+        </div>
+        <div class="timeline">
+          <div class="year-group">
+            <span class="timeline-name">Annual earthquakes</span>
+            <div class="years">
+              <label class="picker"><select id="year-from" aria-label="Start year"></select></label>
+              <span aria-hidden="true">–</span>
+              <label class="picker"><select id="year-to" aria-label="End year"></select></label>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="year-brush" id="brush" aria-hidden="true">
+              <div class="bar-bank" id="annual-bars"></div>
+              <div class="brush-mark" id="year-span">
+                <span class="year-grip start" data-grip="from"></span>
+                <span class="year-grip end" data-grip="to"></span>
+              </div>
+              <span id="year-hover" hidden></span>
+            </div>
+            <div class="year-ticks" aria-hidden="true"><span>1976</span><span>1985</span><span>1995</span><span>2005</span><span>2015</span><span>2025</span></div>
+          </div>
+          <div class="mag-group">
+            <label for="minimum-magnitude" class="timeline-name">Magnitude</label>
+            <div class="mag-actions">
+              <label class="picker">
+                <select id="minimum-magnitude" aria-label="Minimum magnitude">
+                  <option value="5.5">M ≥ 5.5</option><option value="6">M ≥ 6.0</option><option value="6.5">M ≥ 6.5</option>
+                  <option value="7">M ≥ 7.0</option><option value="7.5">M ≥ 7.5</option>
+                  <option value="8">M ≥ 8.0</option><option value="8.5">M ≥ 8.5</option><option value="9">M ≥ 9.0</option>
+                </select>
+              </label>
+              <button type="button" id="clear-filters" class="text-button">Reset filters</button>
+            </div>
+          </div>
+        </div>
+        <div class="insight">
+          <p id="guide"></p>
+          <button id="inspect-event" class="text-button" type="button">Inspect a quake</button>
+        </div>
+        <p class="visually-hidden" id="announce" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
+  </main>
+  <footer class="shell-pad credits">
+    <span>Earthquakes: <a href="https://earthquake.usgs.gov/data/comcat/" target="_blank" rel="noopener noreferrer">USGS ComCat</a> · Land: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
+    <button type="button" class="methods-opener text-button" aria-controls="method" commandfor="method" command="show-modal" aria-haspopup="dialog">Method &amp; sources</button>
+  </footer>
+  <dialog id="method" aria-labelledby="method-title">
+    <div class="method-header">
+      <h2 id="method-title">Method &amp; sources</h2>
+      <form method="dialog">
+        <button class="square-button" autofocus aria-label="Close method and sources">
+          <svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" stroke="currentColor" stroke-width="1.5"><path d="m4 4 12 12m0-12L4 16"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="method-body">
+      <h3>One dot, one earthquake</h3>
+      <p>The map opens on the Pacific. Choose <b>View world</b> for the complete map and <b>View Pacific</b> to return. The global count and annual bars cover the whole world, even when only the Pacific is visible. Pick a dot to see its time, place, magnitude, depth and USGS entry. With the map focused, use the arrow keys to move between events, Enter to select, and Escape to clear. The colour filters isolate shallow, intermediate and deep earthquakes. Drag either end of the annual chart to change the years, or use the year selectors. Drag inside a selection to move the entire interval.</p>
+      <h3>A window is not a cut</h3>
+      <p>The opening figure uses the complete 1976–2025 catalogue. Of 1,425 events at least 300 km deep worldwide, 759 (53.3%) fall within 27°S–12°S and 174°E–170°W, crossing the date line. This count stays fixed when you change filters.</p>
+      <p>Each cut is a narrower strip, extending 200 km either side of the great-circle line from A to B. Fold the map to see the same earthquakes by distance along that line and depth below the surface. The profile shows earthquake origins, not a traced plate boundary. Read the axes separately: the vertical and horizontal scales differ. A selected event outside the strip is labelled “Outside this cut”.</p>
+      <h3>Reading the depths</h3>
+      <p>Shallow events are less than 70 km deep, intermediate events are at least 70 but less than 300 km, and deep events are at least 300 km. Depths are estimates. Some records use fixed depths where measurements were limited. Five negative catalogue depths are plotted at the surface; their original values are preserved in the record.</p>
+      <h3>Where the data came from</h3>
+      <p>The <a href="https://earthquake.usgs.gov/data/comcat/" target="_blank" rel="noopener noreferrer">USGS Comprehensive Earthquake Catalog</a> and contributing networks supplied 23,562 earthquakes of reported magnitude 5.5 and above from 1 January 1976 through 31 December 2025 UTC. This fixed extract was retrieved on 11 December 2026 via the <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener noreferrer">USGS event service</a>. It includes aftershocks.</p>
+      <p>Recording coverage, magnitude scales and depth estimates vary over time. Annual counts are not a direct measure of changes in seismic activity. This is not a live warning service or forecast.</p>
+      <p>Coastlines are simplified from <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/" target="_blank" rel="noopener noreferrer">Natural Earth land, 1:50 million</a>. This independent project is not endorsed by the USGS.</p>
+    </div>
+  </dialog>
+</body>
+</html>
