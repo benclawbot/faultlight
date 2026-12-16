@@ -112,7 +112,7 @@ test('Lapis: the shipped shell exposes every control with a unique ID and all fo
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const id of 'scene stage scene-status pull-toggle pull-toggle-label pull regions deeper event-previous rotate-left rotate-right event-title event-depth event-magnitude event-meta event-link section-count section-length'.split(' ')) {
+  for (const id of 'scene stage scene-status catalogue-status view-link pull-toggle pull-toggle-label pull regions deeper event-previous rotate-left rotate-right event-title event-depth event-magnitude event-meta event-link section-count section-length'.split(' ')) {
     assert.ok(ids.includes(id), 'Missing interface target: ' + id);
   }
   assert.deepEqual([...html.matchAll(/<button[^>]*data-region="([^"]+)"/g)].map(m=>m[1]).sort(),
@@ -144,7 +144,7 @@ function rig() {
     append(child) {this.children.push(child);}
   }
   const buttons = ['tonga','japan','andes','world'].map(region => Object.assign(new Element(), {dataset:{region}}));
-  const ids = Object.fromEntries('scene stage scene-status pull-toggle pull-toggle-label pull regions deeper event-previous rotate-left rotate-right event-title event-depth event-magnitude event-meta event-link section-count section-length'.split(' ').map(id=>[id, new Element()]));
+  const ids = Object.fromEntries('scene stage scene-status catalogue-status view-link pull-toggle pull-toggle-label pull regions deeper event-previous rotate-left rotate-right event-title event-depth event-magnitude event-meta event-link section-count section-length'.split(' ').map(id=>[id, new Element()]));
   ids.regions.querySelectorAll = () => buttons;
   const doc = {
     getElementById: id => ids[id], defaultView: win, body: new Element(), createElement: () => new Element(),
@@ -233,4 +233,74 @@ test('Lapis: failure offers retry, never a partial chart', async t => {
   assert.equal(ids['scene-status'].children[0].textContent, 'Try again');
   assert.equal(ids.pull.disabled, true);
   assert.equal(renders.length, 0);
+});
+
+test('progress updates for every file, announces milestones and hides data through validation', async () => {
+  const {doc, draw, ids, renders} = rig();
+  const destroy = await startInstrument(doc, async (progress, validating) => {
+    progress(0, 14);
+    progress(1, 14);
+    assert.match(ids['scene-status'].textContent, /Loaded 1 of 14/);
+    assert.match(ids['catalogue-status'].textContent, /Loaded 0 of 14/);
+    progress(4, 14);
+    assert.match(ids['catalogue-status'].textContent, /Loaded 4 of 14/);
+    progress(14, 14);
+    await validating(14);
+    assert.match(ids['scene-status'].textContent, /Validating/);
+    assert.equal(ids.scene.hidden, true);
+    assert.equal(ids.pull.disabled, true);
+    assert.equal(renders.length, 0);
+    return data;
+  }, draw);
+  assert.equal(ids.scene.hidden, false);
+  assert.match(ids['catalogue-status'].textContent, /Globe ready/);
+  destroy();
+});
+
+test('view links reopen exact event, section and world position without carrying unrelated query data', async () => {
+  const open = async href => {
+    const r = rig();
+    r.doc.defaultView.location = new URL(href);
+    r.destroy = await startInstrument(r.doc, async () => data, r.draw);
+    return r;
+  };
+  const a = await open('https://example.org/demo/?unrelated=key#method');
+  a.buttons[1].fire('click');
+  a.ids.deeper.fire('click');
+  a.callbacks.onPull(.573);
+  const link = a.ids['view-link'].href;
+  assert.doesNotMatch(link, /unrelated|#method/);
+  const b = await open(link);
+  assert.equal(b.renders.at(-1).region, 'japan');
+  assert.equal(b.renders.at(-1).progress, .573);
+  assert.equal(b.renders.at(-1).selectedId, a.renders.at(-1).selectedId);
+  assert.equal(b.ids['event-link'].href, a.ids['event-link'].href);
+  assert.match(b.ids['event-link'].href, /^https:\/\/earthquake\.usgs\.gov\//);
+  a.callbacks.onPull(0);
+  a.callbacks.onRotate(27);
+  a.callbacks.onSelect('ci3031111');
+  const c = await open(a.ids['view-link'].href);
+  assert.equal(c.renders.at(-1).region, 'world');
+  assert.equal(c.renders.at(-1).selectedId, 'ci3031111');
+  assert.ok(Math.abs(c.renders.at(-1).orbit - a.renders.at(-1).orbit) < 1e-8);
+  for (const page of [a,b,c]) page.destroy();
+});
+
+test('invalid links and off-section events never fabricate a chart or external record', async () => {
+  for (const [query, expected, position] of [
+    ['region=japan&event=unknown&section=.6', tohoku, .6],
+    ['region=tonga&event='+tohoku+'&section=1', fiji, 1],
+    ['region=constructor&event=bogus&section=4', fiji, 0],
+    ['region=tonga&event=bogus&section=NaN', fiji, 0]
+  ]) {
+    const {doc, draw, ids, renders} = rig();
+    doc.defaultView.location = new URL('https://example.org/?'+query);
+    const destroy = await startInstrument(doc, async () => data, draw);
+    assert.equal(renders.at(-1).selectedId, expected);
+    assert.equal(renders.at(-1).progress, position);
+    assert.ok(ids['event-link'].href.includes(expected));
+    assert.equal(new URL(ids['view-link'].href).searchParams.get('event'), expected);
+    if (!query.includes('constructor')) assert.match(ids['event-meta'].textContent, /unavailable/);
+    destroy();
+  }
 });

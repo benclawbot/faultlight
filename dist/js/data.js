@@ -90,7 +90,7 @@ function unpack(groups, meta) {
 }
 
 // Never show a partial catalogue as a scientific result. On rejection callers may retry.
-export async function loadData(onProgress) {
+export async function loadData(onProgress, onValidate) {
   const controller = new AbortController();
   const { signal } = controller;
   const timeout = setTimeout(() => controller.abort(new Error('Catalogue download timed out')), 30000);
@@ -112,6 +112,8 @@ export async function loadData(onProgress) {
         return rows;
       }))
     ]);
+    if (typeof onValidate === 'function') await onValidate(count);
+    if (signal.aborted) throw signal.reason;
     // Promise.all preserves manifest order regardless of the network completion order.
     return { events: unpack(groups, meta), land };
   } catch (error) {

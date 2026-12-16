@@ -98,6 +98,37 @@ export function createInstrument({ events, land }) {
   };
 }
 
+// Encode only this instrument, never unrelated search parameters from a visitor's URL.
+function viewURL(base, model) {
+  const url = new URL(base);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('region', model.region);
+  if (model.selectedId) url.searchParams.set('event', model.selectedId);
+  url.searchParams.set('section', String(model.progress));
+  if (model.region === 'world') url.searchParams.set('orbit', String(model.orbit));
+  return url.href;
+}
+
+function restoreView(instrument, search) {
+  const params = new URLSearchParams(search);
+  const region = params.get('region');
+  if (!Object.hasOwn(meridian, region)) return;
+  instrument.choose(region);
+  const id = params.get('event');
+  if (id) instrument.select(id); // Unknown IDs never enter the model.
+  if (region === 'world') {
+    const orbit = Number(params.get('orbit'));
+    const target = params.has('orbit') && Number.isFinite(orbit) && Math.abs(orbit) <= 180
+      ? orbit : wrap(instrument.selected.lon - meridian.world);
+    instrument.rotate(target - instrument.model.orbit);
+  } else {
+    const position = Number(params.get('section'));
+    if (position >= 0 && position <= 1) instrument.pull(position);
+  }
+  if (id && instrument.model.selectedId !== id) return 'Linked event unavailable here. Showing a regional selection.';
+}
+
 export async function startInstrument(root = document, read = loadData, draw = createLapisScene) {
   const win = root.defaultView;
   const get = id => root.getElementById(id);
@@ -108,6 +139,32 @@ export async function startInstrument(root = document, read = loadData, draw = c
     get('rotate-left'), get('rotate-right')].filter(Boolean);
   const media = win.matchMedia('(prefers-reduced-motion: reduce)');
   const listeners = [];
+  const viewLink = get('view-link');
+  let fallbackNotice;
+  let lastMilestone = -1;
+  function progress(done, total) {
+    const label = 'Loaded ' + done + ' of ' + total + ' catalogue files.';
+    put('scene-status', label);
+    // The stage is aria-busy. Announce only quarter marks in a separate live region.
+    const milestone = Math.floor(done * 4 / total);
+    if (milestone > lastMilestone) put('catalogue-status', label);
+    lastMilestone = milestone;
+  }
+  function validating(total) {
+    const label = 'Loaded ' + total + ' of ' + total + ' files. Validating the catalogue…';
+    put('scene-status', label);
+    put('catalogue-status', label);
+    // Give the browser a paint before synchronous validation, even on cached loads.
+    if (!root.hidden && win.requestAnimationFrame && win.setTimeout) {
+      return new Promise(resolve => {
+        const fallback = win.setTimeout(resolve, 100);
+        win.requestAnimationFrame(() => {
+          win.clearTimeout(fallback);
+          win.setTimeout(resolve, 0);
+        });
+      });
+    }
+  }
   function on(el, type, fn) {
     if (!el?.addEventListener) return;
     el.addEventListener(type, fn);
@@ -121,6 +178,7 @@ export async function startInstrument(root = document, read = loadData, draw = c
     for (const input of buttons) input.disabled = lock;
     stage.setAttribute('aria-busy', String(lock));
     status.hidden = !lock;
+    canvas.hidden = lock;
   }
   let instrument, scene, previous, frame = null, goal = null;
   function stop() {
@@ -145,7 +203,7 @@ export async function startInstrument(root = document, read = loadData, draw = c
     put('event-title', e.place || 'Location not reported');
     put('event-depth', e.depth + ' km');
     put('event-magnitude', 'M' + (Number.isInteger(e.mag) ? e.mag.toFixed(1) : e.mag));
-    put('event-meta', date.format(e.ms) + ' · ' + clock.format(e.ms) + ' UTC · ' +
+    put('event-meta', (fallbackNotice ? fallbackNotice + ' ' : '') + date.format(e.ms) + ' · ' + clock.format(e.ms) + ' UTC · ' +
       angle(e.lat, 'N', 'S') + ', ' + angle(e.lon, 'E', 'W') +
       (e.depth < 0 ? ' · Plotted at surface' : '') + (instrument.outside ? ' · Outside section' : ''));
     link.href = 'https://earthquake.usgs.gov/earthquakes/eventpage/' + encodeURIComponent(e.id) + '/overview';
@@ -170,7 +228,14 @@ export async function startInstrument(root = document, read = loadData, draw = c
         ? 'Earthquake globe. Drag or press left and right to rotate. Up and down change earthquakes.'
         : m.cut.label + ' earthquakes. Use left and right to inspect points. Press Enter to open or close the section.');
     }
-    if (m.region !== previous?.region || previous?.selectedId !== m.selectedId) describe();
+    if (m.region !== previous?.region || previous?.selectedId !== m.selectedId) {
+      if (previous) fallbackNotice = '';
+      describe();
+    }
+    if (viewLink && win.location?.href && previous !== m) {
+      viewLink.href = viewURL(win.location.href, m);
+      viewLink.hidden = !m.selectedId;
+    }
     if (m.progress !== previous?.progress || m.region !== previous?.region) {
       root.documentElement.style.setProperty('--pull', pct + '%');
       if (range.value !== String(pct)) range.value = String(pct);
@@ -210,7 +275,9 @@ export async function startInstrument(root = document, read = loadData, draw = c
   pending(true);
   put('scene-status', 'Loading the earthquake catalogue…');
   try {
-    instrument = createInstrument(await read());
+    instrument = createInstrument(await read(progress, validating));
+    fallbackNotice = restoreView(instrument, win.location?.search);
+    canvas.hidden = false;
     scene = draw(canvas, {
       onSelect: id => apply('select', id),
       onRotate: delta => {
@@ -223,6 +290,7 @@ export async function startInstrument(root = document, read = loadData, draw = c
     });
     pending(false);
     render();
+    put('catalogue-status', 'Catalogue validated. Globe ready.');
     for (const button of regions) on(button, 'click', () => {
       if (button.dataset.region === instrument.model.region) return;
       stop();
@@ -255,6 +323,7 @@ export async function startInstrument(root = document, read = loadData, draw = c
     pending(true);
     stage.setAttribute('aria-busy', 'false');
     put('scene-status', instrument ? 'Could not draw the globe. ' : 'The complete catalogue could not load. ');
+    put('catalogue-status', status.textContent + 'Try again.');
     const retry = root.createElement('button');
     retry.type = 'button';
     retry.textContent = 'Try again';

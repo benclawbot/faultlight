@@ -75,7 +75,7 @@ body[data-region=world] #scene{cursor:grab}body[data-region=world] #scene:active
 .operate{grid-area:operate;align-self:start;margin-top:clamp(17px,3.3svh,42px);margin-bottom:clamp(17px,3svh,45px);width:min(97%,27rem)}
 .action{justify-content:space-between;gap:12px}
 .action label,.orbit>span{font-weight:600;letter-spacing:-.02em;cursor:pointer}
-#pull-toggle,.orbit button,.step button,#event-link{color:var(--verm);font-size:.94rem;white-space:nowrap;font-weight:500}
+#pull-toggle,.orbit button,.step button,#view-link,#event-link{color:var(--verm);font-size:.94rem;white-space:nowrap;font-weight:500}
 #pull-toggle{gap:.35em}
 #pull-toggle:enabled:hover,.orbit button:enabled:hover,.step button:enabled:hover{text-decoration:underline}
 .runway{position:relative;height:48px;display:flex;align-items:center;isolation:isolate}
@@ -124,7 +124,8 @@ body[data-region=world] .orbit{display:flex!important;align-items:center;justify
 .location{overflow-wrap:anywhere}
 .location h3{font-family:inherit;font-size:1.1rem;font-weight:500;letter-spacing:-.015em}
 .location p{margin-top:5px;color:var(--soft);font:.83rem/1.55 var(--mono)}
-#event-link{display:inline-flex;align-items:center;min-height:44px}
+.record-links{display:flex;flex-direction:column;align-items:flex-start}
+#view-link,#event-link{display:inline-flex;align-items:center;min-height:44px}
 .notes{display:grid;grid-template-columns:40% 1fr;gap:12%;padding-block:clamp(58px,7vw,138px)}
 .stat{font:400 clamp(5rem,11.5vw,13rem)/1 var(--serif);margin:.1em 0 .15em -.045em;color:var(--verm);letter-spacing:-.09em;font-variant-numeric:lining-nums}
 .stat span{font-size:.45em;vertical-align:super;margin-left:.14em}
@@ -160,7 +161,7 @@ footer .mono{margin-right:auto}
   .step{margin:0}
   .entry{align-items:flex-start;flex-direction:column;gap:10px}
   .numbers{font-size:clamp(2rem,6.95vw,3.45rem)}
-  #event-link{align-self:start}
+  .record-links{align-self:start}
   .notes{gap:8%}
   footer{gap:1.2em}
 }
@@ -173,6 +174,7 @@ footer .mono{margin-right:auto}
   #record-label{font-size:.75rem;letter-spacing:.06em}
   .numbers{font-size:clamp(2.2rem,10vw,3.4rem)}.location h3{font-size:1.075rem}
   .record{display:block;padding:10px 0 18px}
+  .record-links{flex-flow:row wrap;column-gap:1.5rem}
   .entry{padding:8px 0 4px}
   .notes{display:block;padding:48px 0}
   .stat{font-size:clamp(5.25rem,24vw,9.5rem);margin-top:.16em}

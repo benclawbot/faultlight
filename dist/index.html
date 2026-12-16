@@ -42,12 +42,13 @@
           </p>
         </div>
 
+        <p class="sr" id="catalogue-status" role="status" aria-live="polite" aria-atomic="true"></p>
         <div id="stage" data-region="tonga" data-mode="surface" aria-busy="true">
-          <canvas id="scene" tabindex="0" aria-label="Explore earthquake locations and depths" aria-describedby="scene-help">
+          <canvas id="scene" hidden tabindex="0" aria-label="Explore earthquake locations and depths" aria-describedby="scene-help">
             Use the region buttons, section slider and earthquake controls to explore the catalogue.
           </canvas>
           <p class="sr" id="scene-help">Choose a region. Use the range control to lift a slice. On the globe, select a point or use the keyboard to inspect earthquakes. In World view, drag to rotate.</p>
-          <div id="scene-status" role="status" aria-live="polite">Loading the earthquake catalogue…</div>
+          <div id="scene-status">Loading the earthquake catalogue…</div>
           <noscript><p>JavaScript is required for the interactive globe. The findings and sources are below.</p></noscript>
         </div>
 
@@ -112,7 +113,10 @@
           <div class="numbers"><strong id="event-magnitude"></strong><strong id="event-depth"></strong></div>
           <div class="location"><h3 id="event-title">Select an earthquake</h3><p id="event-meta"></p></div>
         </div>
-        <a id="event-link" target="_blank" rel="noopener noreferrer" hidden>USGS record</a>
+        <div class="record-links">
+          <a id="view-link" hidden title="Bookmark this earthquake and section position">Link to view</a>
+          <a id="event-link" target="_blank" rel="noopener noreferrer" hidden>USGS record</a>
+        </div>
       </section>
 
       <section class="notes" id="method" aria-labelledby="finding">
