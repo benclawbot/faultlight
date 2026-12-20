@@ -2,6 +2,9 @@
 
 # Faultlight / Turn the Pacific sideways
 
+![Faultlight · Project House](assets/project-house-research-hero.webp)
+
+
 An interactive seismology exhibit. Pull a slice of the Pacific out of a lapis globe, turn it sideways, and watch the surface marks settle at their reported earthquake depths. The same events survive the gesture.
 
 - Start with **Fiji–Tonga**, where 759 of 1,425 earthquakes at least 300 km deep in this catalog fall inside a single rectangle that crosses the dateline. The displayed cross-section uses a separate 400 km-wide corridor.
